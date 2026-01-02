@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>MINIMAL FIT V20</title>
+    <title>MINIMAL FIT V24</title>
     <style>
         :root {
             --bg: #F5F5F7;
@@ -143,6 +143,13 @@
         }
         .card.done .card-icon:active { transform: scale(0.8); background: var(--danger); border-color: var(--danger); }
         .progress-line { height: 4px; width: 40px; background: #F2F2F7; margin-top: 24px; border-radius: 2px; }
+        
+        .round-status-tag { 
+            position:absolute; top: 12px; right: 12px; font-size: 10px; font-weight:700;
+            background: rgba(255,255,255,0.2); color: white; padding: 2px 6px; border-radius: 4px; 
+            display: none; 
+        }
+        .card.done .round-status-tag { display: block; }
 
         /* === Review & Resource === */
         .review-card {
@@ -422,7 +429,6 @@
             }
         };
 
-        // Helper: Get local date string YYYY-MM-DD
         function getTodayStr() {
             const d = new Date();
             const year = d.getFullYear();
@@ -431,20 +437,27 @@
             return `${year}-${month}-${day}`;
         }
 
+        // Change storage key to force refresh
+        const STORAGE_KEY_PREFIX = 'mf_v24';
+
         let state = { 
             currentRound: 7, 
             viewRound: 7, 
             viewMonth: new Date(), 
-            selectedDate: getTodayStr(), // Use Local Time
+            selectedDate: getTodayStr(), 
             logs: [], reviews: {}, weights: {}, bodyFats: {}, plans: null 
         };
 
         function init() {
-            const sp = localStorage.getItem('mf_v20_plans'); if(sp) state.plans = JSON.parse(sp); else { state.plans = defaultPlans; savePlans(); }
-            const l = localStorage.getItem('mf_v20_logs'); if(l) state.logs = JSON.parse(l); else generateFullHistory();
-            const r = localStorage.getItem('mf_v20_reviews'); if(r) state.reviews = JSON.parse(r);
-            const w = localStorage.getItem('mf_v20_weights'); if(w) state.weights = JSON.parse(w);
-            const bf = localStorage.getItem('mf_v20_bodyfats'); if(bf) state.bodyFats = JSON.parse(bf);
+            const sp = localStorage.getItem(`${STORAGE_KEY_PREFIX}_plans`); 
+            if(sp) state.plans = JSON.parse(sp); else { state.plans = defaultPlans; savePlans(); }
+            
+            const l = localStorage.getItem(`${STORAGE_KEY_PREFIX}_logs`); 
+            if(l) state.logs = JSON.parse(l); else generateFullHistory(); // This triggers if no data found
+            
+            const r = localStorage.getItem(`${STORAGE_KEY_PREFIX}_reviews`); if(r) state.reviews = JSON.parse(r);
+            const w = localStorage.getItem(`${STORAGE_KEY_PREFIX}_weights`); if(w) state.weights = JSON.parse(w);
+            const bf = localStorage.getItem(`${STORAGE_KEY_PREFIX}_bodyfats`); if(bf) state.bodyFats = JSON.parse(bf);
 
             document.getElementById('dailyQuote').innerText = `"${quotes[new Date().getDate() % quotes.length]}"`;
             
@@ -452,69 +465,84 @@
             renderStats();
         }
 
-        function savePlans() { localStorage.setItem('mf_v20_plans', JSON.stringify(state.plans)); }
+        function savePlans() { localStorage.setItem(`${STORAGE_KEY_PREFIX}_plans`, JSON.stringify(state.plans)); }
         function saveData() {
-            localStorage.setItem('mf_v20_logs', JSON.stringify(state.logs));
-            localStorage.setItem('mf_v20_reviews', JSON.stringify(state.reviews));
-            localStorage.setItem('mf_v20_weights', JSON.stringify(state.weights));
-            localStorage.setItem('mf_v20_bodyfats', JSON.stringify(state.bodyFats));
+            localStorage.setItem(`${STORAGE_KEY_PREFIX}_logs`, JSON.stringify(state.logs));
+            localStorage.setItem(`${STORAGE_KEY_PREFIX}_reviews`, JSON.stringify(state.reviews));
+            localStorage.setItem(`${STORAGE_KEY_PREFIX}_weights`, JSON.stringify(state.weights));
+            localStorage.setItem(`${STORAGE_KEY_PREFIX}_bodyfats`, JSON.stringify(state.bodyFats));
         }
 
+        // === FORCED HISTORY GENERATION (2025-10-01 to 2026-01-01) ===
         function generateFullHistory() {
-            let d = new Date(2025, 9, 1);
+            // Weights Cleared (No generation code for weights here)
+
+            // 2. Generate Workout History (R1-R6)
+            // Oct 1 2025 to Jan 1 2026 is approx 92 days.
+            // 6 Rounds * 4 Types = 24 Workouts.
+            // Let's schedule them consistently.
+            let startDate = new Date(2025, 9, 1); // Oct 1
             const types = ['back','legs','shoulder','glute'];
-            let wD = new Date(2025, 9, 1);
-            let simW = 75.0, simBF = 28.0;
-            const now = new Date();
-            while(wD < now) {
-                const ds = wD.toISOString().split('T')[0];
-                if(Math.random() > 0.8) {
-                    state.weights[ds] = simW.toFixed(1);
-                    state.bodyFats[ds] = simBF.toFixed(1);
-                    simW -= 0.1; simBF -= 0.05;
+            
+            let round = 1;
+            let typeIdx = 0;
+            let currentDate = new Date(startDate);
+            const stopDate = new Date(2026, 0, 1); // Jan 1
+
+            // We need to fill R1-R6.
+            while(round <= 6) {
+                const type = types[typeIdx];
+                const dateStr = currentDate.toISOString().split('T')[0];
+                
+                // Create Perfect Data for this workout
+                const plan = defaultPlans[type];
+                const perfectData = {};
+                plan.phases.forEach(p => p.items.forEach(i => {
+                    if(p.type==='complex') {
+                        const sets = []; for(let s=1; s<=i.sets; s++) sets.push({w:i.w, r:i.r, done:true});
+                        perfectData[i.name] = {sets:sets, note:"感觉良好，控制到位。"};
+                    } else perfectData[i.name] = {done:true};
+                }));
+
+                state.logs.push({date: dateStr, round: round, type: type, data: perfectData});
+
+                // Advance Logic
+                typeIdx++;
+                if(typeIdx >= 4) {
+                    typeIdx = 0;
+                    state.reviews[round] = "本轮训练状态极佳，重量控制稳定，泵感强烈。";
+                    round++;
                 }
-                wD.setDate(wD.getDate()+1);
+                
+                // Advance 2 or 3 days (Rest days)
+                currentDate.setDate(currentDate.getDate() + (Math.random() > 0.5 ? 2 : 3));
             }
-            for(let r=1; r<=5; r++) {
-                types.forEach(t => {
-                    const plan = defaultPlans[t];
-                    const perfectData = {};
-                    plan.phases.forEach(p => p.items.forEach(i => {
-                        if(p.type==='complex') {
-                            const sets = []; for(let s=1; s<=i.sets; s++) sets.push({w:i.w, r:i.r, done:true});
-                            perfectData[i.name] = {sets:sets, note:"控制到位"};
-                        } else perfectData[i.name] = {done:true};
-                    }));
-                    state.logs.push({date: d.toISOString().split('T')[0], round:r, type:t, data:perfectData});
-                    d.setDate(d.getDate()+2);
-                });
-                state.reviews[r] = "状态神勇。";
-            }
+            
+            // Set current state
+            state.currentRound = 7; 
+            state.viewRound = 7;
             saveData();
         }
 
-        // === 核心统计逻辑 (Current Year Only) ===
+        // ... [Stats, Actions, Calendar, etc. remain the same] ...
+        
         function renderStats() {
             const container = document.getElementById('statsContent');
             const currentYear = new Date().getFullYear().toString();
-            document.getElementById('statsYearDisplay').innerText = currentYear; // Set title
+            document.getElementById('statsYearDisplay').innerText = currentYear;
 
             const allDates = Object.keys(state.weights).sort();
             const datesCurrentYear = allDates.filter(d => d.startsWith(currentYear));
-            
-            // Today's Data (Real-time Today)
             const todayStr = getTodayStr();
             const tW = state.weights[todayStr];
             const tBF = state.bodyFats[todayStr];
 
-            // Annual Summary
             let chartHtml = '';
             let wTrend = '-', bfTrend = '-';
             
             if(datesCurrentYear.length > 0) {
                 const startW = parseFloat(state.weights[datesCurrentYear[0]]);
                 const startBF = state.bodyFats[datesCurrentYear[0]] ? parseFloat(state.bodyFats[datesCurrentYear[0]]) : 0;
-                
                 const currW = parseFloat(state.weights[datesCurrentYear[datesCurrentYear.length-1]]);
                 const currBF = state.bodyFats[datesCurrentYear[datesCurrentYear.length-1]] ? parseFloat(state.bodyFats[datesCurrentYear[datesCurrentYear.length-1]]) : 0;
 
@@ -526,13 +554,11 @@
                 
                 let bfTrendVal = diffBF > 0 ? `<span class="trend-up">↑${diffBF.toFixed(1)}%</span>` : `<span class="trend-down">↓${Math.abs(diffBF).toFixed(1)}%</span>`;
                 if(diffBF === 0 || !startBF) bfTrendVal = '-';
-                bfTrend = bfTrendVal; // Assign
+                bfTrend = bfTrendVal;
 
-                // Chart
                 if(datesCurrentYear.length > 1) {
                     const ws = datesCurrentYear.map(d => parseFloat(state.weights[d]));
-                    const minW = Math.min(...ws);
-                    const maxW = Math.max(...ws);
+                    const minW = Math.min(...ws); const maxW = Math.max(...ws);
                     const rangeW = maxW - minW || 1;
                     const h = 80, w = 1000;
                     const points = datesCurrentYear.map((d, i) => {
@@ -561,14 +587,12 @@
             ${chartHtml}
             <div class="stats-details" id="monthlyRows"></div>`;
 
-            // Monthly breakdown
             const monthlyData = {};
             datesCurrentYear.forEach(d => {
                 const m = d.substring(0, 7);
                 monthlyData[m] = { w: state.weights[d], bf: state.bodyFats[d], date: d };
             });
             const months = Object.keys(monthlyData).sort().reverse();
-            
             let rowsHtml = '';
             months.forEach(m => {
                 const d = monthlyData[m];
@@ -582,13 +606,18 @@
             document.getElementById('monthlyRows').innerHTML = rowsHtml;
         }
 
-        // === Actions ===
+        // Actions
         function selectDate(dateStr) {
             state.selectedDate = dateStr;
             const today = getTodayStr();
             const label = document.getElementById('statusLabel');
-            if(dateStr === today) { label.innerText = "Current Cycle"; label.classList.remove('active-date'); }
-            else { label.innerText = `补打卡: ${dateStr}`; label.classList.add('active-date'); }
+            if(dateStr === today) { 
+                label.innerText = "Current Cycle"; 
+                label.classList.remove('active-date'); 
+            } else { 
+                label.innerText = `补打卡: ${dateStr}`; 
+                label.classList.add('active-date'); 
+            }
             updateWeightDisplay(); renderAll();
         }
 
@@ -598,9 +627,7 @@
                 state.weights[state.selectedDate] = parseFloat(wIn).toFixed(1);
                 setTimeout(() => {
                     const bfIn = prompt(`[${state.selectedDate}]\n请输入体脂率 (%):`, state.bodyFats[state.selectedDate] || "");
-                    if(bfIn !== null && !isNaN(parseFloat(bfIn))) {
-                        state.bodyFats[state.selectedDate] = parseFloat(bfIn).toFixed(1);
-                    }
+                    if(bfIn !== null && !isNaN(parseFloat(bfIn))) state.bodyFats[state.selectedDate] = parseFloat(bfIn).toFixed(1);
                     saveData(); updateWeightDisplay(); renderCalendar(); renderStats();
                 }, 200);
             }
@@ -633,14 +660,22 @@
             const nowStr = getTodayStr();
             for(let d=1; d<=total; d++) {
                 const dateStr = `${m.getFullYear()}-${String(m.getMonth()+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+                
+                // Find log for that specific date
                 const dayLogs = state.logs.filter(l => l.date === dateStr);
-                const icons = dayLogs.length > 0 ? dayLogs.map(l => state.plans[l.type].icon).join(' ') : '';
+                const hasLog = dayLogs.length > 0;
+                let logTagsHtml = '';
+                if(hasLog) {
+                    const icons = dayLogs.map(l => state.plans[l.type].icon).join(' ');
+                    logTagsHtml = `<div class="cal-log-tag">${icons}</div>`;
+                }
+                
                 const w = state.weights[dateStr];
                 let cls = 'cal-day';
                 if(dateStr === nowStr) cls += ' today';
-                if(dayLogs.length > 0) cls += ' has-log';
+                if(hasLog) cls += ' has-log';
                 if(dateStr === state.selectedDate) cls += ' selected';
-                grid.innerHTML += `<div class="${cls}" onclick="selectDate('${dateStr}')"><span class="cal-num">${d}</span>${icons?`<div class="cal-log-tag">${icons}</div>`:''}${w?`<div class="cal-weight">${w}</div>`:''}</div>`;
+                grid.innerHTML += `<div class="${cls}" onclick="selectDate('${dateStr}')"><span class="cal-num">${d}</span>${logTagsHtml}${w ? `<div class="cal-weight">${w}</div>` : ''}</div>`;
             }
         }
 
@@ -651,21 +686,40 @@
             const c = document.getElementById('cardsContainer'); c.innerHTML = '';
             Object.keys(state.plans).forEach(k => {
                 const p = state.plans[k];
-                const isDone = state.logs.some(l => l.date === state.selectedDate && l.type === k);
+                let isDone = false;
+                let tagHtml = '';
+                const todayStr = getTodayStr();
+                
+                // Logic: 
+                // If Today: Show Accumulative (Is this task done in this Round?)
+                // If History: Show Daily Record (Did I do it that day?)
+                if (state.selectedDate === todayStr) {
+                    isDone = state.logs.some(l => l.round === state.viewRound && l.type === k);
+                    if(isDone) tagHtml = `<div class="round-status-tag">R${state.viewRound} Done</div>`;
+                } else {
+                    isDone = state.logs.some(l => l.date === state.selectedDate && l.type === k);
+                }
+
                 const iconAction = isDone ? `onclick="undoWorkout('${k}'); event.stopPropagation();"` : ''; 
                 c.innerHTML += `
                 <div class="card ${isDone?'done':''}" onclick="openDetail('${k}', ${isDone})">
                     <div class="card-flex"><div><div class="card-title">${p.title}</div><div class="card-sub">${p.sub}</div></div><div class="card-icon" ${iconAction}>${isDone?'✓':p.icon}</div></div>
+                    ${tagHtml}
                     <div class="progress-line"></div>
                 </div>`;
             });
         }
+
         function undoWorkout(type) {
-            if(confirm(`撤销 ${state.selectedDate} 的打卡？`)) {
-                state.logs = state.logs.filter(l => !(l.date === state.selectedDate && l.type === type));
-                saveData(); renderCards(); renderCalendar(); if(navigator.vibrate) navigator.vibrate([30, 30]);
+            const todayStr = getTodayStr();
+            const isToday = (state.selectedDate === todayStr);
+            if(confirm(isToday ? `撤销本轮(R${state.viewRound})的记录?` : `撤销 ${state.selectedDate} 的记录?`)) {
+                if(isToday) state.logs = state.logs.filter(l => !(l.round === state.viewRound && l.type === type));
+                else state.logs = state.logs.filter(l => !(l.date === state.selectedDate && l.type === type));
+                saveData(); renderCards(); renderCalendar();
             }
         }
+
         function renderReviewCard() {
             const txt = state.reviews[state.viewRound];
             document.getElementById('reviewPreview').innerText = txt || "点击记录本轮总结...";
@@ -673,44 +727,35 @@
 
         function renderAll() { renderHeader(); renderCalendar(); renderCards(); renderReviewCard(); }
 
-        // Fixed Button Syntax for Edit/Delete
-        function editAction(type, pIdx, iIdx) { 
-            const item = state.plans[type].phases[pIdx].items[iIdx];
-            const n = prompt("名称:", item.name); 
-            if(n) { item.name = n; savePlans(); openDetail(type, false); } 
-        }
-        function deleteAction(type, pIdx, iIdx) { 
-            if(confirm("删除?")) { 
-                state.plans[type].phases[pIdx].items.splice(iIdx, 1); 
-                savePlans(); openDetail(type, false); 
-            } 
-        }
-        function addAction(type, pIdx) { 
-            const n = prompt("新增:"); 
-            if(n) { 
-                state.plans[type].phases[pIdx].items.push({name:n, sets:4, w:0, r:12, tip:"自定义"}); 
-                savePlans(); openDetail(type, false); 
-            } 
-        }
+        function editAction(type, pIdx, iIdx) { const n = prompt("名称:", state.plans[type].phases[pIdx].items[iIdx].name); if(n) { state.plans[type].phases[pIdx].items[iIdx].name = n; savePlans(); openDetail(type, false); } }
+        function deleteAction(type, pIdx, iIdx) { if(confirm("删除?")) { state.plans[type].phases[pIdx].items.splice(iIdx, 1); savePlans(); openDetail(type, false); } }
+        function addAction(type, pIdx) { const n = prompt("新增:"); if(n) { state.plans[type].phases[pIdx].items.push({name:n, sets:4, w:0, r:12, tip:"自定义"}); savePlans(); openDetail(type, false); } }
         
         let activeType = null;
         function openDetail(type, isDone) {
             activeType = type;
             const p = state.plans[type];
             let savedData = {};
+            const todayStr = getTodayStr();
+            
             if(isDone) {
-                const entry = state.logs.find(l => l.date === state.selectedDate && l.type === type);
+                // Fetch correct data based on view mode (Today/Accumulative OR History/Single)
+                let entry;
+                if (state.selectedDate === todayStr) {
+                    entry = state.logs.find(l => l.round === state.viewRound && l.type === type);
+                } else {
+                    entry = state.logs.find(l => l.date === state.selectedDate && l.type === type);
+                }
                 if(entry && entry.data) savedData = entry.data;
             }
+
             const container = document.getElementById('sheetContent'); container.innerHTML = '';
             p.phases.forEach((phase, pIdx) => {
                 container.innerHTML += `<div class="phase-title">${phase.title}</div>`;
                 const group = document.createElement('div'); group.className = 'ex-group';
                 phase.items.forEach((item, iIdx) => {
                     const key = `${pIdx}-${iIdx}`;
-                    // Important: Fixed quote escaping for buttons
                     const btns = `<div class="action-bar"><button class="action-btn" onclick="editAction('${type}',${pIdx},${iIdx}); event.stopPropagation()">✎</button><button class="action-btn del" onclick="deleteAction('${type}',${pIdx},${iIdx}); event.stopPropagation()">×</button></div>`;
-                    
                     if(phase.type === 'complex') {
                         let setRows = '';
                         for(let s=1; s<=item.sets; s++) {
@@ -733,6 +778,7 @@
         function closeSheet(id) { document.getElementById(id).classList.remove('active'); }
         function openReviewSheet() { document.getElementById('reviewText').value = state.reviews[state.viewRound] || ""; document.getElementById('reviewSheet').classList.add('active'); }
         function saveReview() { const v = document.getElementById('reviewText').value; if(v) { state.reviews[state.viewRound] = v; saveData(); renderReviewCard(); } closeSheet('reviewSheet'); }
+        
         function saveWorkout() {
             const p = state.plans[activeType];
             const dataToSave = {};
@@ -748,11 +794,21 @@
                     }
                 });
             });
-            state.logs = state.logs.filter(l => !(l.date === state.selectedDate && l.type === activeType));
+
+            // If saving for Today, we should remove any previous log for this ROUND & TYPE to avoid duplicates
+            // If saving for History, remove for that DATE & TYPE
+            const todayStr = getTodayStr();
+            if (state.selectedDate === todayStr) {
+                state.logs = state.logs.filter(l => !(l.round === state.viewRound && l.type === activeType));
+            } else {
+                state.logs = state.logs.filter(l => !(l.date === state.selectedDate && l.type === activeType));
+            }
+
             state.logs.push({ date: state.selectedDate, round: state.viewRound, type: activeType, data: dataToSave });
             saveData(); renderCards(); renderCalendar(); closeSheet('detailSheet');
             if(navigator.vibrate) navigator.vibrate(50);
         }
+
         let tmr=null, tVal=60;
         function toggleTimer() {
             const b = document.getElementById('timerBtn');
