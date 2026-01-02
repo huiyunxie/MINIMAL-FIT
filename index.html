@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MINIMAL FIT V19</title>
+    <style>
+        :root {
+            --bg: #F5F5F7;
+            --surface: #FFFFFF;
+            --text-main: #1D1D1F;
+            --text-sub: #86868B;
+            --highlight: #34C759;
+            --accent: #007AFF;
+            --danger: #FF3B30;
+            --tip-bg: #F2F8FD;
+            --radius: 16px;
+            --shadow: 0 4px 20px rgba(0,0,0,0.03);
+            --max-w: 500px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            margin: 0; padding: 0;
+            -webkit-font-smoothing: antialiased;
+            padding-bottom: 120px;
+        }
+
+        .layout-center { max-width: var(--max-w); margin: 0 auto; }
+        .content-padding { padding: 0 24px; }
+
+        /* === Header === */
+        header {
+            padding: 20px 24px 10px; background: rgba(245, 245, 247, 0.95);
+            position: sticky; top: 0; z-index: 50; backdrop-filter: blur(20px);
+        }
+        .daily-quote-box { margin-bottom: 15px; text-align: center; }
+        .daily-quote { font-size: 14px; font-weight: 500; color: var(--text-main); font-style: italic; opacity: 0.9; }
+        
+        .status-bar { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 10px; }
+        .round-label { font-size: 13px; font-weight: 600; color: var(--text-sub); text-transform: uppercase; }
+        .round-label.active-date { color: var(--accent); }
+
+        .data-actions { display: flex; align-items: center; gap: 8px; }
+        .btn-clear {
+            width: 24px; height: 24px; border-radius: 50%; background: #E5E5EA; color: #8E8E93;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px; cursor: pointer; border: none; font-weight: bold; display: none;
+        }
+        .btn-clear.show { display: flex; }
+
+        .weight-badge {
+            font-size: 14px; font-weight: 600; color: white; background: #1D1D1F;
+            padding: 6px 16px; border-radius: 20px; cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15); transition: transform 0.1s;
+        }
+        .weight-badge:active { transform: scale(0.95); background: #000; }
+
+        .round-control { display: flex; align-items: center; justify-content: space-between; }
+        h1 { font-size: 40px; font-weight: 800; margin: 0; letter-spacing: -1px; line-height: 1; }
+        .nav-arrow {
+            width: 40px; height: 40px; border-radius: 50%; border: none; background: rgba(0,0,0,0.04);
+            color: var(--text-main); font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+
+        /* === Calendar === */
+        .calendar-section { padding: 10px 24px 20px; }
+        .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .cal-title { font-size: 17px; font-weight: 700; }
+        .cal-nav-btn { background: none; border: none; font-size: 16px; padding: 5px 10px; cursor: pointer; color: var(--text-main); }
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 8px; justify-items: center; }
+        .cal-head { font-size: 12px; font-weight: 600; color: var(--text-sub); margin-bottom: 5px; }
+        .cal-day {
+            width: 42px; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+            padding-top: 4px; border-radius: 8px; position: relative; cursor: pointer; transition: all 0.2s;
+            box-sizing: border-box; border: 2px solid transparent;
+        }
+        .cal-num { font-size: 14px; font-weight: 500; z-index: 2; line-height: 1; }
+        .cal-weight { font-size: 9px; color: var(--text-sub); margin-top: 2px; font-family: "SF Mono", monospace; }
+        .cal-log-tag {
+            font-size: 9px; font-weight: 700; color: white; background: var(--text-main);
+            padding: 1px 3px; border-radius: 3px; margin-top: 2px; transform: scale(0.9);
+            white-space: nowrap; overflow: hidden; max-width: 100%;
+        }
+        .cal-day.today .cal-num { color: var(--highlight); font-weight: 800; }
+        .cal-day.has-log { background: #E8E8ED; }
+        .cal-day.selected { border-color: var(--text-main); background: rgba(0,0,0,0.02); }
+
+        /* === Stats Card === */
+        .stats-card {
+            background: var(--surface); border-radius: var(--radius); padding: 20px;
+            box-shadow: var(--shadow); cursor: pointer; transition: all 0.3s; overflow: hidden;
+            margin-bottom: 16px;
+        }
+        .stats-header { display: flex; justify-content: space-between; align-items: center; }
+        .stats-title { font-size: 16px; font-weight: 700; display:flex; align-items:center; gap:8px; }
+        
+        .annual-summary {
+            background: #F9F9F9; border-radius: 12px; padding: 15px; margin-top: 15px;
+            display: grid; grid-template-columns: 1fr 1fr; gap: 15px;
+        }
+        .as-item { text-align: center; }
+        .as-label { font-size: 11px; color: var(--text-sub); text-transform: uppercase; margin-bottom: 4px; letter-spacing: 0.5px;}
+        .as-value { font-size: 20px; font-weight: 700; font-family: "SF Mono", monospace; color: var(--text-main); }
+        .as-sub { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
+        .trend-up { color: var(--danger); }
+        .trend-down { color: var(--highlight); }
+
+        .chart-container {
+            margin-top: 20px; height: 80px; width: 100%; position: relative;
+            border-bottom: 1px solid #E5E5EA;
+        }
+        .chart-svg { width: 100%; height: 100%; overflow: visible; }
+        .chart-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; }
+        .chart-label { font-size: 10px; fill: var(--text-sub); }
+
+        .stats-details { margin-top: 15px; border-top: 1px dashed #E5E5EA; padding-top: 5px; display: none; }
+        .stats-card.expanded .stats-details { display: block; }
+        .stat-row { display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 10px 0; border-bottom: 1px solid #F5F5F7; font-size: 13px; align-items: center; }
+        .stat-val { text-align: right; font-family: "SF Mono", monospace; color: var(--text-sub); }
+        .stat-val span { font-weight: 600; color: var(--text-main); }
+
+        /* === Workout Cards === */
+        .cards-grid { display: grid; gap: 16px; }
+        .card {
+            background: var(--surface); border-radius: var(--radius); padding: 24px;
+            box-shadow: var(--shadow); position: relative; overflow: hidden; cursor: pointer;
+        }
+        .card:active { transform: scale(0.98); }
+        .card.done { background: #1D1D1F; color: white; }
+        .card.done .card-sub { color: rgba(255,255,255,0.6); }
+        .card.done .card-icon { border-color: rgba(255,255,255,0.3); color: white; background: rgba(255,255,255,0.1); }
+        .card.done .progress-line { background: var(--highlight); }
+        .card-flex { display: flex; justify-content: space-between; align-items: flex-start; }
+        .card-title { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+        .card-sub { font-size: 13px; color: var(--text-sub); font-weight: 500; }
+        .card-icon {
+            width: 36px; height: 36px; border: 1px solid #E5E5EA; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--text-main); font-weight: bold;
+            transition: transform 0.2s; z-index: 2;
+        }
+        .card.done .card-icon:active { transform: scale(0.8); background: var(--danger); border-color: var(--danger); }
+        .progress-line { height: 4px; width: 40px; background: #F2F2F7; margin-top: 24px; border-radius: 2px; }
+
+        /* === Review & Resource === */
+        .review-card {
+            margin-top: 16px; background: #FFF; border-radius: var(--radius); padding: 20px;
+            cursor: pointer; border: 1px solid rgba(0,0,0,0.05); box-shadow: var(--shadow);
+        }
+        .review-header { font-size: 16px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+        .review-preview { font-size: 14px; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .resource-section { padding: 24px 0; }
+        .section-label { font-size: 13px; font-weight: 700; color: var(--text-sub); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; }
+        .link-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .link-card {
+            background: var(--surface); padding: 16px; border-radius: var(--radius);
+            box-shadow: var(--shadow); text-decoration: none; color: var(--text-main);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: transform 0.2s;
+        }
+        .link-icon { font-size: 24px; margin-bottom: 8px; }
+        .link-name { font-weight: 600; font-size: 14px; }
+        .link-sub { font-size: 12px; color: var(--text-sub); }
+
+        /* === Detail Sheet === */
+        .sheet-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: var(--bg); z-index: 1000;
+            transform: translateX(100%); transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex; flex-direction: column;
+        }
+        .sheet-overlay.active { transform: translateX(0); }
+        .sheet-header {
+            padding: 15px 24px; display: flex; align-items: center; background: var(--surface);
+            border-bottom: 1px solid rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 10;
+        }
+        .btn-back { background: none; border: none; font-size: 17px; font-weight: 500; color: var(--accent); cursor: pointer; padding: 0; display:flex; align-items:center; gap:4px; }
+        .sheet-scroll-area { flex: 1; overflow-y: auto; padding: 24px; padding-bottom: 100px; }
+        .sheet-content-container { max-width: 500px; margin: 0 auto; }
+
+        .phase-title { font-size: 13px; font-weight: 700; color: var(--text-sub); text-transform: uppercase; letter-spacing: 1px; margin: 30px 0 10px 4px; }
+        .ex-group { background: var(--surface); border-radius: 16px; padding: 0 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.02); margin-bottom: 12px; }
+        .action-bar { display: inline-flex; gap: 8px; margin-left: 8px; }
+        
+        .action-btn { 
+            border: none; background: transparent; color: var(--accent); 
+            font-size: 16px; cursor: pointer; padding: 4px; 
+        }
+        .action-btn.del { color: var(--danger); }
+
+        .add-btn-wrapper { padding: 15px 0; text-align: center; border-top: 1px dashed #E5E5EA; margin-top: 10px; }
+        .add-btn { background: none; border: none; color: var(--accent); font-weight: 600; font-size: 14px; cursor: pointer; }
+
+        .simple-row { padding: 16px 0; border-bottom: 1px solid #F5F5F7; display: flex; justify-content: space-between; align-items: flex-start; }
+        .simple-row:last-child { border-bottom: none; }
+        .simple-left { flex: 1; padding-right: 15px; }
+        .simple-name { font-size: 16px; font-weight: 500; display:flex; align-items:center; }
+        .simple-tip { font-size: 13px; color: #666; margin-top: 6px; line-height: 1.5; background: #F9FAFB; padding: 6px; border-radius: 6px;}
+
+        .complex-row { padding: 20px 0; border-bottom: 1px solid #F5F5F7; }
+        .complex-row:last-child { border-bottom: none; }
+        .complex-header { font-size: 17px; font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; align-items:center; }
+        .coach-tip-box {
+            background: var(--tip-bg); border-left: 4px solid var(--accent);
+            color: #334155; font-size: 14px; padding: 12px 14px; border-radius: 0 8px 8px 0;
+            margin-bottom: 15px; line-height: 1.6; font-weight: 400; text-align: justify;
+        }
+        .coach-tip-box strong { color: var(--accent); font-weight: 700; display: block; margin-bottom: 4px; }
+
+        .set-line { display: grid; grid-template-columns: 30px 1fr 1fr 30px; gap: 10px; align-items: center; margin-bottom: 10px; }
+        .set-tag { font-size: 12px; color: var(--text-sub); font-weight: 600; }
+        .input-wrapper { position: relative; width: 100%; }
+        .input-box {
+            background: #F5F5F7; border: none; border-radius: 8px; padding: 8px 25px 8px 8px;
+            text-align: center; font-size: 16px; color: var(--text-main); width: 100%; box-sizing: border-box;
+        }
+        .unit-label { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 10px; color: var(--text-sub); pointer-events: none; }
+        .note-area {
+            width: 100%; border: none; background: #F9F9F9; border-radius: 10px;
+            padding: 10px; font-size: 14px; font-family: inherit; resize: none; color: var(--text-main); box-sizing: border-box;
+        }
+        .chk-box {
+            width: 24px; height: 24px; border: 2px solid #E5E5EA; border-radius: 50%;
+            cursor: pointer; transition: all 0.2s; position: relative; flex-shrink: 0; margin-top: 2px;
+        }
+        .chk-box.checked { background: var(--highlight); border-color: var(--highlight); }
+        .chk-box.checked::after {
+            content: ''; position: absolute; top: 6px; left: 6px; width: 8px; height: 4px;
+            border: 2px solid white; border-top: none; border-right: none; transform: rotate(-45deg);
+        }
+
+        .bottom-bar { position: fixed; bottom: 30px; left: 0; right: 0; display: flex; justify-content: center; gap: 15px; pointer-events: none; }
+        .pill-btn { pointer-events: auto; height: 50px; border-radius: 25px; border: none; font-size: 16px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,0.15); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .btn-timer { background: var(--surface); color: var(--text-main); width: 50px; }
+        .btn-timer.running { background: var(--danger); color: white; }
+        .btn-save { background: var(--text-main); color: white; padding: 0 40px; }
+        .review-sheet textarea { height: 300px; background: transparent; font-size: 16px; line-height: 1.6; }
+
+    </style>
+</head>
+<body>
+
+    <header class="layout-center">
+        <div class="daily-quote-box"><div class="daily-quote" id="dailyQuote">...</div></div>
+        <div class="status-bar">
+            <span class="round-label" id="statusLabel">Current Cycle</span>
+            <div class="data-actions">
+                <button class="btn-clear" id="clearBtn" onclick="clearDailyData()">×</button>
+                <div class="weight-badge" id="weightBtn" onclick="recordData()">记录数据</div>
+            </div>
+        </div>
+        <div class="round-control">
+            <button class="nav-arrow" onclick="changeRound(-1)">←</button>
+            <h1 id="roundDisplay">ROUND 07</h1>
+            <button class="nav-arrow" onclick="changeRound(1)">→</button>
+        </div>
+    </header>
+
+    <div class="calendar-section layout-center">
+        <div class="cal-header">
+            <button class="cal-nav-btn" onclick="changeMonth(-1)">❮</button>
+            <span class="cal-title" id="calTitle"></span>
+            <button class="cal-nav-btn" onclick="changeMonth(1)">❯</button>
+        </div>
+        <div class="cal-grid" style="margin-bottom:8px">
+            <div class="cal-head">S</div><div class="cal-head">M</div><div class="cal-head">T</div>
+            <div class="cal-head">W</div><div class="cal-head">T</div><div class="cal-head">F</div><div class="cal-head">S</div>
+        </div>
+        <div class="cal-grid" id="calBody"></div>
+    </div>
+
+    <div class="layout-center content-padding">
+        
+        <div class="stats-card" onclick="this.classList.toggle('expanded')">
+            <div class="stats-header">
+                <div class="stats-title"><span style="color:var(--accent)">📊</span> 数据总览</div>
+                <div style="font-size:12px;color:var(--text-sub)">点击详情 ▼</div>
+            </div>
+            <div class="stats-content" id="statsContent">
+                </div>
+        </div>
+
+        <div class="cards-grid" id="cardsContainer"></div>
+
+        <div class="review-card" onclick="openReviewSheet()">
+            <div class="review-header"><span style="color:var(--accent)">✦</span> 本轮回顾</div>
+            <div class="review-preview" id="reviewPreview">...</div>
+        </div>
+
+        <div class="resource-section">
+            <div class="section-label">Resources</div>
+            <div class="link-grid">
+                <a href="https://www.youtube.com/@PamelaRf1" target="_blank" class="link-card">
+                    <div class="link-icon">🔥</div><div class="link-name">Pamela Reif</div><div class="link-sub">HIIT / Cardio</div>
+                </a>
+                <a href="https://www.youtube.com/@yogawithadriene" target="_blank" class="link-card">
+                    <div class="link-icon">🧘‍♀️</div><div class="link-name">Adriene</div><div class="link-sub">Yoga / Flow</div>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="sheet-overlay" id="detailSheet">
+        <div class="sheet-header">
+            <div class="sheet-content-container" style="width:100%; display:flex; align-items:center;">
+                <button class="btn-back" onclick="closeSheet('detailSheet')"><span>❮</span> Back</button>
+                <span style="margin-left:auto; font-weight:600">Workout</span>
+            </div>
+        </div>
+        <div class="sheet-scroll-area">
+            <div class="sheet-content-container" id="sheetContent"></div>
+        </div>
+        <div class="bottom-bar">
+            <button class="pill-btn btn-timer" id="timerBtn" onclick="toggleTimer()">60s</button>
+            <button class="pill-btn btn-save" onclick="saveWorkout()">Complete</button>
+        </div>
+    </div>
+
+    <div class="sheet-overlay" id="reviewSheet">
+        <div class="sheet-header">
+            <div class="sheet-content-container" style="width:100%; display:flex; align-items:center;">
+                <button class="btn-back" onclick="closeSheet('reviewSheet')"><span>❮</span> Back</button>
+                <span style="margin-left:auto; font-weight:600">Review</span>
+            </div>
+        </div>
+        <div class="sheet-scroll-area review-sheet">
+            <div class="sheet-content-container">
+                <div class="coach-tip-box" style="margin-top:20px;">
+                    📝 <b>复盘思考：</b><br>1. 目标肌群泵感如何？<br>2. 关节是否有不适？<br>3. 重量/容量是否达标？
+                </div>
+                <textarea class="note-area" id="reviewText" style="height:300px; padding:15px; background:var(--surface);" placeholder="写下总结..."></textarea>
+            </div>
+        </div>
+        <div class="bottom-bar">
+            <button class="pill-btn btn-save" onclick="saveReview()">Save</button>
+        </div>
+    </div>
+
+    <script>
+        const quotes = ["动作的质量永远重于重量的数字。", "肌肉是在休息中生长的。", "专注当下的每一次收缩。", "控制动作，不要让惯性接管身体。", "简单的动作做到极致就是绝招。", "沉肩，挺胸，深呼吸。", "身体的变化是滞后的，但努力是实时的。", "每一次力竭，都是生长的开始。", "把意念集中在目标肌群上。", "坚持图景，感知肌肉，长期主义。"];
+        
+        const defaultPlans = {
+            "back": {
+                title: "Back Day", sub: "宽度 / 厚度", icon: "背",
+                phases: [
+                    { title: "🔥 热身", items: [{ name: "泡沫轴松解", tip: "<strong>背阔肌外侧</strong><br>寻找痛点，利用自重缓慢滚压，促进筋膜松解。" }, { name: "胸部拉伸", tip: "<strong>拮抗肌放松</strong><br>松解紧张的胸肌，防止圆肩限制背部发力。" }] },
+                    { title: "⚡ 激活", items: [{ name: "肩外旋激活", tip: "<strong>肩袖肌群</strong><br>大臂贴紧躯干，仅小臂外旋。激活肩袖稳定性。" }] },
+                    { title: "🏋️ 正式组", type: "complex", items: [
+                        { name: "宽距高位下拉", sets:4, w:18, r:12, tip: "<strong>沉肩启动</strong><br>想象手是挂钩，肘用力揣进裤兜。保持躯干稳定，避免后仰。" },
+                        { name: "宽距坐姿划船", sets:4, w:18, r:12, tip: "<strong>顶峰挤压</strong><br>拉向胸口下沿，在顶峰极力挤压肩胛骨1秒。" },
+                        { name: "直臂下压", sets:4, w:18, r:12, tip: "<strong>孤立动作</strong><br>肘关节微屈固定，仅肩关节伸展，压向大腿根部。" },
+                        { name: "辅助引体向上", sets:4, w:36, r:7, tip: "<strong>挺胸触杠</strong><br>全程核心收紧，感受背阔肌完全收缩，缓慢下放。" }
+                    ]},
+                    { title: "🧘 放松", items: [{ name: "背部拉伸", tip: "<strong>筋膜伸展</strong><br>抓住固定物，臀部后坐，感受背阔肌拉伸。" }] }
+                ]
+            },
+            "legs": {
+                title: "Leg Day", sub: "后链 / 稳定", icon: "腿",
+                phases: [
+                    { title: "🔥 热身", items: [{ name: "泡沫轴松解", tip: "<strong>髂胫束/前侧</strong><br>缓解大腿外侧与前侧张力，改善膝关节压力。" }]},
+                    { title: "⚡ 激活", items: [{ name: "死虫式", tip: "<strong>核心稳定性</strong><br>腰椎紧贴地面，对抗四肢扭矩。激活深层腹横肌。" }]},
+                    { title: "🏋️ 正式组", type: "complex", items: [
+                        { name: "直腿硬拉 (RDL)", sets:4, w:20, r:10, tip: "<strong>髋关节铰链</strong><br>脊柱中立，臀部后推。感受腘绳肌牵拉，切勿弓背。" },
+                        { name: "坐姿髋外展", sets:4, w:45, r:12, tip: "<strong>前倾发力</strong><br>躯干前倾增加臀大肌力臂。顶峰等长收缩。" },
+                        { name: "倒蹬/腿推", sets:4, w:75, r:12, tip: "<strong>保护膝盖</strong><br>下放至大腿贴腹。蹬起时膝盖保留微屈，禁止锁死！" }
+                    ]},
+                    { title: "🧘 放松", items: [{ name: "大腿后侧拉伸", tip: "<strong>腘绳肌放松</strong><br>保持背部挺直，前倾感受大腿后侧拉伸。" }] }
+                ]
+            },
+            "shoulder": {
+                title: "Shoulder Day", sub: "三角肌 / 线条", icon: "肩",
+                phases: [
+                    { title: "🔥 热身", items: [{ name: "筋膜球胸小肌", tip: "<strong>改善圆肩</strong><br>按压锁骨下方凹陷处，释放肩部活动度。" }]},
+                    { title: "⚡ 激活", items: [{ name: "小哑铃推举", tip: "<strong>神经募集</strong><br>极轻重量，建立神经连接，预热关节。" }]},
+                    { title: "🏋️ 正式组", type: "complex", items: [
+                        { name: "哑铃推举", sets:4, w:10, r:12, tip: "<strong>全程控制</strong><br>背贴椅背，核心收紧。下放至耳垂高度，不撞击。" },
+                        { name: "哑铃侧平举", sets:4, w:6, r:12, tip: "<strong>肘部引导</strong><br>肘微屈锁定，以肘引导动作，想象正在倒水。避免耸肩。" },
+                        { name: "反向飞鸟", sets:4, w:18, r:12, tip: "<strong>后束孤立</strong><br>手臂微屈，向后水平画圆。避免过度夹背（肩胛骨内收），专注于肩关节水平外展。" },
+                        { name: "二头弯举", sets:4, w:10, r:12, tip: "<strong>大臂固定</strong><br>大臂固定于躯干两侧。仅利用肘关节屈曲。在顶峰旋转手腕（旋后），最大化肱二头肌收缩。" }
+                    ]},
+                    { title: "🧘 放松", items: [{ name: "肩部拉伸", tip: "<strong>三角肌放松</strong><br>沉肩，手臂横过胸前，感受三角肌的舒展。" }] }
+                ]
+            },
+            "glute": {
+                title: "Glute Day", sub: "臀部 / 曲线", icon: "臀",
+                phases: [
+                    { title: "⚡ 激活", items: [{ name: "螃蟹走", tip: "<strong>臀中肌激活</strong><br>半蹲横向移动，感受臀外侧的酸胀感。" }]},
+                    { title: "🏋️ 正式组", type: "complex", items: [
+                        { name: "保加利亚蹲", sets:4, w:0, r:10, tip: "<strong>单腿之王</strong><br>躯干前倾45度以增加屈髋角度。重心置于前脚后跟。直上直下，感受臀大肌的拉长与收缩。" },
+                        { name: "杠铃臀推", sets:4, w:20, r:10, tip: "<strong>顶峰收缩</strong><br>下巴内收，肋骨下沉，避免腰椎超伸。在动作顶峰极力收缩臀部，使髋关节完全伸展。" },
+                        { name: "相扑硬拉", sets:4, w:20, r:10, tip: "<strong>动作要领：</strong><br>宽站距，脚尖外展。下蹲时膝盖严格对齐脚尖。启动时专注于臀部发力蹬地，髋膝同步伸展。" }
+                    ]},
+                    { title: "🧘 放松", items: [{ name: "鸽子式", tip: "<strong>深度放松</strong><br>保持骨盆中立，身体前倾，深度拉伸臀部深层肌群。" }] }
+                ]
+            },
+            "cardio": {
+                title: "Cardio Day", sub: "心肺 / 燃脂", icon: "氧",
+                phases: [
+                    { title: "🔥 热身", items: [{ name: "动态拉伸", tip: "<strong>关节润滑</strong><br>开合跳、高抬腿，快速提升体温与心率。" }] },
+                    { title: "🏃 有氧", type: "complex", items: [
+                        { name: "跑步机/爬坡", sets:1, w:30, r:0, tip: "<strong>LISS (低强度恒速)</strong><br>坡度12-15，速度3-5。保持心率130左右，可聊天但微喘的状态。这是燃脂的最佳区间。" },
+                        { name: "HIIT 循环", sets:4, w:0, r:0, tip: "<strong>高强度间歇</strong><br>全力冲刺30秒，慢走30秒。让心率像过山车一样波动，产生运动后过量氧耗(EPOC)。" }
+                    ]},
+                    { title: "🧘 放松", items: [{ name: "全身拉伸", tip: "<strong>静态恢复</strong><br>重点拉伸小腿、大腿前侧。深呼吸帮助副交感神经恢复。" }] }
+                ]
+            },
+            "rest": {
+                title: "Rest Day", sub: "神经恢复 / 肌肉生长", icon: "休",
+                phases: [
+                    { title: "🧘 主动恢复", items: [
+                        { name: "泡沫轴全身松解", tip: "<strong>目标：筋膜水合</strong><br>全身性滚压，重点处理酸痛部位。力度适中，不要造成剧烈疼痛对抗。" },
+                        { name: "散步/低强度活动", tip: "<strong>目标：促进血液循环</strong><br>30分钟轻松散步。帮助代谢乳酸，向肌肉输送养分。不要让自己感到疲劳！" }
+                    ]},
+                    { title: "🛌 深度休息", items: [
+                        { name: "8小时睡眠", tip: "<strong>目标：荷尔蒙分泌</strong><br>生长激素主要在夜间分泌。睡不够=白练。" },
+                        { name: "高蛋白饮食", tip: "<strong>目标：肌纤维修复</strong><br>休息日不是放纵日。保证充足蛋白质摄入，为肌肉修补提供砖块。" }
+                    ]}
+                ]
+            }
+        };
+
+        let state = { currentRound: 7, viewRound: 7, viewMonth: new Date(), selectedDate: new Date().toISOString().split('T')[0], logs: [], reviews: {}, weights: {}, bodyFats: {}, plans: null };
+
+        function init() {
+            const sp = localStorage.getItem('mf_v19_plans'); if(sp) state.plans = JSON.parse(sp); else { state.plans = defaultPlans; savePlans(); }
+            const l = localStorage.getItem('mf_v19_logs'); if(l) state.logs = JSON.parse(l); else generateFullHistory();
+            const r = localStorage.getItem('mf_v19_reviews'); if(r) state.reviews = JSON.parse(r);
+            const w = localStorage.getItem('mf_v19_weights'); if(w) state.weights = JSON.parse(w);
+            const bf = localStorage.getItem('mf_v19_bodyfats'); if(bf) state.bodyFats = JSON.parse(bf);
+
+            document.getElementById('dailyQuote').innerText = `"${quotes[new Date().getDate() % quotes.length]}"`;
+            selectDate(state.selectedDate);
+            renderStats();
+        }
+
+        function savePlans() { localStorage.setItem('mf_v19_plans', JSON.stringify(state.plans)); }
+        function saveData() {
+            localStorage.setItem('mf_v19_logs', JSON.stringify(state.logs));
+            localStorage.setItem('mf_v19_reviews', JSON.stringify(state.reviews));
+            localStorage.setItem('mf_v19_weights', JSON.stringify(state.weights));
+            localStorage.setItem('mf_v19_bodyfats', JSON.stringify(state.bodyFats));
+        }
+
+        function generateFullHistory() {
+            let d = new Date(2025, 9, 1);
+            const types = ['back','legs','shoulder','glute'];
+            let wD = new Date(2025, 9, 1);
+            let simW = 75.0, simBF = 28.0;
+            const now = new Date();
+            while(wD < now) {
+                const ds = wD.toISOString().split('T')[0];
+                if(Math.random() > 0.8) {
+                    state.weights[ds] = simW.toFixed(1);
+                    state.bodyFats[ds] = simBF.toFixed(1);
+                    simW -= 0.1; simBF -= 0.05;
+                }
+                wD.setDate(wD.getDate()+1);
+            }
+            for(let r=1; r<=5; r++) {
+                types.forEach(t => {
+                    const plan = defaultPlans[t];
+                    const perfectData = {};
+                    plan.phases.forEach(p => p.items.forEach(i => {
+                        if(p.type==='complex') {
+                            const sets = []; for(let s=1; s<=i.sets; s++) sets.push({w:i.w, r:i.r, done:true});
+                            perfectData[i.name] = {sets:sets, note:"控制到位"};
+                        } else perfectData[i.name] = {done:true};
+                    }));
+                    state.logs.push({date: d.toISOString().split('T')[0], round:r, type:t, data:perfectData});
+                    d.setDate(d.getDate()+2);
+                });
+                state.reviews[r] = "状态神勇。";
+            }
+            saveData();
+        }
+
+        // === 统计逻辑 (包含今日数据) ===
+        function renderStats() {
+            const container = document.getElementById('statsContent');
+            const allDates = Object.keys(state.weights).sort();
+            const dates2026 = allDates.filter(d => d.startsWith('2026'));
+            
+            // Today's Data
+            const todayStr = new Date().toISOString().split('T')[0];
+            const tW = state.weights[todayStr];
+            const tBF = state.bodyFats[todayStr];
+
+            // Annual Summary
+            let chartHtml = '';
+            
+            if(dates2026.length > 1) {
+                const ws = dates2026.map(d => parseFloat(state.weights[d]));
+                const minW = Math.min(...ws);
+                const maxW = Math.max(...ws);
+                const rangeW = maxW - minW || 1;
+                const h = 80, w = 1000;
+                const points = dates2026.map((d, i) => {
+                    const val = parseFloat(state.weights[d]);
+                    const x = (i / (dates2026.length - 1)) * w;
+                    const y = h - ((val - minW) / rangeW) * h;
+                    return `${x},${y}`;
+                }).join(' ');
+                chartHtml = `<div class="chart-container"><svg class="chart-svg" viewBox="0 -10 1000 100" preserveAspectRatio="none"><polyline class="chart-line" points="${points}" /></svg></div>`;
+            }
+
+            container.innerHTML = `
+            <div class="annual-summary">
+                <div class="as-item">
+                    <div class="as-label">今日体重</div>
+                    <div class="as-value">${tW ? tW + ' kg' : '--'}</div>
+                </div>
+                <div class="as-item">
+                    <div class="as-label">今日体脂</div>
+                    <div class="as-value">${tBF ? tBF + ' %' : '--'}</div>
+                </div>
+            </div>
+            ${chartHtml}
+            <div class="stats-details" id="monthlyRows"></div>`;
+
+            // Monthly breakdown
+            const monthlyData = {};
+            dates2026.forEach(d => {
+                const m = d.substring(0, 7);
+                monthlyData[m] = { w: state.weights[d], bf: state.bodyFats[d], date: d };
+            });
+            const months = Object.keys(monthlyData).sort().reverse();
+            
+            let rowsHtml = '';
+            months.forEach(m => {
+                const d = monthlyData[m];
+                rowsHtml += `
+                <div class="stat-row">
+                    <div class="stat-month">${m} <span style="font-size:10px;font-weight:400;color:#999">(${d.date.substring(8)}日)</span></div>
+                    <div class="stat-val"><span>${parseFloat(d.w).toFixed(1)}kg</span></div>
+                    <div class="stat-val"><span>${d.bf ? parseFloat(d.bf).toFixed(1)+'%' : '--'}</span></div>
+                </div>`;
+            });
+            document.getElementById('monthlyRows').innerHTML = rowsHtml;
+        }
+
+        // === Actions ===
+        function selectDate(dateStr) {
+            state.selectedDate = dateStr;
+            const today = new Date().toISOString().split('T')[0];
+            const label = document.getElementById('statusLabel');
+            if(dateStr === today) { label.innerText = "Current Cycle"; label.classList.remove('active-date'); }
+            else { label.innerText = `补打卡: ${dateStr}`; label.classList.add('active-date'); }
+            updateWeightDisplay(); renderAll();
+        }
+
+        function recordData() {
+            const wIn = prompt(`[${state.selectedDate}]\n请输入体重 (kg):`, state.weights[state.selectedDate] || "");
+            if(wIn !== null && !isNaN(parseFloat(wIn))) {
+                state.weights[state.selectedDate] = parseFloat(wIn).toFixed(1);
+                setTimeout(() => {
+                    const bfIn = prompt(`[${state.selectedDate}]\n请输入体脂率 (%):`, state.bodyFats[state.selectedDate] || "");
+                    if(bfIn !== null && !isNaN(parseFloat(bfIn))) {
+                        state.bodyFats[state.selectedDate] = parseFloat(bfIn).toFixed(1);
+                    }
+                    saveData(); updateWeightDisplay(); renderCalendar(); renderStats();
+                }, 200);
+            }
+        }
+
+        function clearDailyData() {
+            if(confirm(`确定删除 ${state.selectedDate} 的体重/体脂记录吗？`)) {
+                delete state.weights[state.selectedDate];
+                delete state.bodyFats[state.selectedDate];
+                saveData(); updateWeightDisplay(); renderCalendar(); renderStats();
+            }
+        }
+
+        function updateWeightDisplay() {
+            const w = state.weights[state.selectedDate];
+            const bf = state.bodyFats[state.selectedDate];
+            document.getElementById('weightBtn').innerText = w ? (bf ? `⚖️ ${w}kg | ${bf}%` : `⚖️ ${w}kg`) : `记录数据`;
+            const clr = document.getElementById('clearBtn');
+            if(w) clr.classList.add('show'); else clr.classList.remove('show');
+        }
+
+        function changeMonth(d) { state.viewMonth.setMonth(state.viewMonth.getMonth() + d); renderCalendar(); }
+        function renderCalendar() {
+            const m = state.viewMonth;
+            document.getElementById('calTitle').innerText = m.toLocaleString('default', {month:'long', year:'numeric'});
+            const grid = document.getElementById('calBody'); grid.innerHTML = '';
+            const first = new Date(m.getFullYear(), m.getMonth(), 1).getDay();
+            const total = new Date(m.getFullYear(), m.getMonth()+1, 0).getDate();
+            for(let i=0; i<first; i++) grid.innerHTML += `<div class="cal-day"></div>`;
+            const nowStr = new Date().toISOString().split('T')[0];
+            for(let d=1; d<=total; d++) {
+                const dateStr = `${m.getFullYear()}-${String(m.getMonth()+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+                const dayLogs = state.logs.filter(l => l.date === dateStr);
+                const icons = dayLogs.length > 0 ? dayLogs.map(l => state.plans[l.type].icon).join(' ') : '';
+                const w = state.weights[dateStr];
+                let cls = 'cal-day';
+                if(dateStr === nowStr) cls += ' today';
+                if(dayLogs.length > 0) cls += ' has-log';
+                if(dateStr === state.selectedDate) cls += ' selected';
+                grid.innerHTML += `<div class="${cls}" onclick="selectDate('${dateStr}')"><span class="cal-num">${d}</span>${icons?`<div class="cal-log-tag">${icons}</div>`:''}${w?`<div class="cal-weight">${w}</div>`:''}</div>`;
+            }
+        }
+
+        function changeRound(d) { state.viewRound = Math.max(1, state.viewRound + d); renderAll(); }
+        function renderHeader() { document.getElementById('roundDisplay').innerText = `ROUND ${state.viewRound < 10 ? '0'+state.viewRound : state.viewRound}`; }
+
+        function renderCards() {
+            const c = document.getElementById('cardsContainer'); c.innerHTML = '';
+            Object.keys(state.plans).forEach(k => {
+                const p = state.plans[k];
+                const isDone = state.logs.some(l => l.date === state.selectedDate && l.type === k);
+                const iconAction = isDone ? `onclick="undoWorkout('${k}'); event.stopPropagation();"` : ''; 
+                c.innerHTML += `
+                <div class="card ${isDone?'done':''}" onclick="openDetail('${k}', ${isDone})">
+                    <div class="card-flex"><div><div class="card-title">${p.title}</div><div class="card-sub">${p.sub}</div></div><div class="card-icon" ${iconAction}>${isDone?'✓':p.icon}</div></div>
+                    <div class="progress-line"></div>
+                </div>`;
+            });
+        }
+        function undoWorkout(type) {
+            if(confirm(`撤销 ${state.selectedDate} 的打卡？`)) {
+                state.logs = state.logs.filter(l => !(l.date === state.selectedDate && l.type === type));
+                saveData(); renderCards(); renderCalendar(); if(navigator.vibrate) navigator.vibrate([30, 30]);
+            }
+        }
+        function renderReviewCard() {
+            const txt = state.reviews[state.viewRound];
+            document.getElementById('reviewPreview').innerText = txt || "点击记录本轮总结...";
+        }
+
+        function renderAll() { renderHeader(); renderCalendar(); renderCards(); renderReviewCard(); }
+
+        function editAction(type, pIdx, iIdx) { const n = prompt("名称:", state.plans[type].phases[pIdx].items[iIdx].name); if(n) { state.plans[type].phases[pIdx].items[iIdx].name = n; savePlans(); openDetail(type, false); } }
+        function deleteAction(type, pIdx, iIdx) { if(confirm("删除?")) { state.plans[type].phases[pIdx].items.splice(iIdx, 1); savePlans(); openDetail(type, false); } }
+        function addAction(type, pIdx) { const n = prompt("新增:"); if(n) { state.plans[type].phases[pIdx].items.push({name:n, sets:4, w:0, r:12, tip:"自定义"}); savePlans(); openDetail(type, false); } }
+        
+        let activeType = null;
+        function openDetail(type, isDone) {
+            activeType = type;
+            const p = state.plans[type];
+            let savedData = {};
+            if(isDone) {
+                const entry = state.logs.find(l => l.date === state.selectedDate && l.type === type);
+                if(entry && entry.data) savedData = entry.data;
+            }
+            const container = document.getElementById('sheetContent'); container.innerHTML = '';
+            p.phases.forEach((phase, pIdx) => {
+                container.innerHTML += `<div class="phase-title">${phase.title}</div>`;
+                const group = document.createElement('div'); group.className = 'ex-group';
+                phase.items.forEach((item, iIdx) => {
+                    const key = `${pIdx}-${iIdx}`;
+                    // FIXED: escaped single quotes properly
+                    const btns = `<div class="action-bar"><button class="action-btn" onclick="editAction('${type}',${pIdx},${iIdx}); event.stopPropagation()">✎</button><button class="action-btn del" onclick="deleteAction('${type}',${pIdx},${iIdx}); event.stopPropagation()">×</button></div>`;
+                    
+                    if(phase.type === 'complex') {
+                        let setRows = '';
+                        for(let s=1; s<=item.sets; s++) {
+                            let valW = item.w, valR = item.r, isChk = false;
+                            if(savedData[item.name]?.sets?.[s-1]) { valW = savedData[item.name].sets[s-1].w; valR = savedData[item.name].sets[s-1].r; isChk = savedData[item.name].sets[s-1].done; }
+                            setRows += `<div class="set-line"><span class="set-tag">S${s}</span><div class="input-wrapper"><input class="input-box" type="number" id="w-${key}-${s}" value="${valW}"><span class="unit-label">kg</span></div><div class="input-wrapper"><input class="input-box" type="number" id="r-${key}-${s}" value="${valR}"><span class="unit-label">次</span></div><div class="chk-box ${isChk?'checked':''}" onclick="this.classList.toggle('checked')" id="c-${key}-${s}"></div></div>`;
+                        }
+                        group.innerHTML += `<div class="complex-row"><div class="complex-header"><span>${item.name}</span>${btns}</div>${item.tip?`<div class="coach-tip-box">${item.tip}</div>`:''}${setRows}<textarea class="note-area" id="n-${key}" rows="2" placeholder="笔记...">${savedData[item.name]?.note || ""}</textarea></div>`;
+                    } else {
+                        let isChk = savedData[item.name]?.done || false;
+                        group.innerHTML += `<div class="simple-row"><div class="simple-left"><div class="simple-name"><span>${item.name}</span>${btns}</div>${item.tip?`<div class="simple-tip">${item.tip}</div>`:''}</div><div class="chk-box ${isChk?'checked':''}" id="simp-${key}" onclick="this.classList.toggle('checked')"></div></div>`;
+                    }
+                });
+                group.innerHTML += `<div class="add-btn-wrapper"><button class="add-btn" onclick="addAction('${type}', ${pIdx})">+ 添加动作</button></div>`;
+                container.appendChild(group);
+            });
+            document.getElementById('detailSheet').classList.add('active');
+        }
+
+        function closeSheet(id) { document.getElementById(id).classList.remove('active'); }
+        function openReviewSheet() { document.getElementById('reviewText').value = state.reviews[state.viewRound] || ""; document.getElementById('reviewSheet').classList.add('active'); }
+        function saveReview() { const v = document.getElementById('reviewText').value; if(v) { state.reviews[state.viewRound] = v; saveData(); renderReviewCard(); } closeSheet('reviewSheet'); }
+        function saveWorkout() {
+            const p = state.plans[activeType];
+            const dataToSave = {};
+            p.phases.forEach((phase, pIdx) => {
+                phase.items.forEach((item, iIdx) => {
+                    const key = `${pIdx}-${iIdx}`;
+                    if(phase.type === 'complex') {
+                        const sets = [];
+                        for(let s=1; s<=item.sets; s++) sets.push({ w: document.getElementById(`w-${key}-${s}`).value, r: document.getElementById(`r-${key}-${s}`).value, done: document.getElementById(`c-${key}-${s}`).classList.contains('checked') });
+                        dataToSave[item.name] = { sets, note: document.getElementById(`n-${key}`).value };
+                    } else {
+                        dataToSave[item.name] = { done: document.getElementById(`simp-${key}`).classList.contains('checked') };
+                    }
+                });
+            });
+            state.logs = state.logs.filter(l => !(l.date === state.selectedDate && l.type === activeType));
+            state.logs.push({ date: state.selectedDate, round: state.viewRound, type: activeType, data: dataToSave });
+            saveData(); renderCards(); renderCalendar(); closeSheet('detailSheet');
+            if(navigator.vibrate) navigator.vibrate(50);
+        }
+        let tmr=null, tVal=60;
+        function toggleTimer() {
+            const b = document.getElementById('timerBtn');
+            if(tmr) { clearInterval(tmr); tmr=null; tVal=60; b.innerText="60s"; b.classList.remove('running'); }
+            else { b.classList.add('running'); tmr = setInterval(() => { tVal--; b.innerText=tVal; if(tVal<=0) { clearInterval(tmr); tmr=null; tVal=60; b.innerText="OK"; b.classList.remove('running'); setTimeout(()=>b.innerText="60s",2000); } }, 1000); }
+        }
+
+        init();
+    </script>
+</body>
+</html>
