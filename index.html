@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>MINIMAL FIT V19</title>
+    <title>MINIMAL FIT V20</title>
     <style>
         :root {
             --bg: #F5F5F7;
@@ -276,7 +276,7 @@
         
         <div class="stats-card" onclick="this.classList.toggle('expanded')">
             <div class="stats-header">
-                <div class="stats-title"><span style="color:var(--accent)">📊</span> 数据总览</div>
+                <div class="stats-title"><span style="color:var(--accent)">📊</span> 年度总览 (<span id="statsYearDisplay"></span>)</div>
                 <div style="font-size:12px;color:var(--text-sub)">点击详情 ▼</div>
             </div>
             <div class="stats-content" id="statsContent">
@@ -422,26 +422,42 @@
             }
         };
 
-        let state = { currentRound: 7, viewRound: 7, viewMonth: new Date(), selectedDate: new Date().toISOString().split('T')[0], logs: [], reviews: {}, weights: {}, bodyFats: {}, plans: null };
+        // Helper: Get local date string YYYY-MM-DD
+        function getTodayStr() {
+            const d = new Date();
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        let state = { 
+            currentRound: 7, 
+            viewRound: 7, 
+            viewMonth: new Date(), 
+            selectedDate: getTodayStr(), // Use Local Time
+            logs: [], reviews: {}, weights: {}, bodyFats: {}, plans: null 
+        };
 
         function init() {
-            const sp = localStorage.getItem('mf_v19_plans'); if(sp) state.plans = JSON.parse(sp); else { state.plans = defaultPlans; savePlans(); }
-            const l = localStorage.getItem('mf_v19_logs'); if(l) state.logs = JSON.parse(l); else generateFullHistory();
-            const r = localStorage.getItem('mf_v19_reviews'); if(r) state.reviews = JSON.parse(r);
-            const w = localStorage.getItem('mf_v19_weights'); if(w) state.weights = JSON.parse(w);
-            const bf = localStorage.getItem('mf_v19_bodyfats'); if(bf) state.bodyFats = JSON.parse(bf);
+            const sp = localStorage.getItem('mf_v20_plans'); if(sp) state.plans = JSON.parse(sp); else { state.plans = defaultPlans; savePlans(); }
+            const l = localStorage.getItem('mf_v20_logs'); if(l) state.logs = JSON.parse(l); else generateFullHistory();
+            const r = localStorage.getItem('mf_v20_reviews'); if(r) state.reviews = JSON.parse(r);
+            const w = localStorage.getItem('mf_v20_weights'); if(w) state.weights = JSON.parse(w);
+            const bf = localStorage.getItem('mf_v20_bodyfats'); if(bf) state.bodyFats = JSON.parse(bf);
 
             document.getElementById('dailyQuote').innerText = `"${quotes[new Date().getDate() % quotes.length]}"`;
+            
             selectDate(state.selectedDate);
             renderStats();
         }
 
-        function savePlans() { localStorage.setItem('mf_v19_plans', JSON.stringify(state.plans)); }
+        function savePlans() { localStorage.setItem('mf_v20_plans', JSON.stringify(state.plans)); }
         function saveData() {
-            localStorage.setItem('mf_v19_logs', JSON.stringify(state.logs));
-            localStorage.setItem('mf_v19_reviews', JSON.stringify(state.reviews));
-            localStorage.setItem('mf_v19_weights', JSON.stringify(state.weights));
-            localStorage.setItem('mf_v19_bodyfats', JSON.stringify(state.bodyFats));
+            localStorage.setItem('mf_v20_logs', JSON.stringify(state.logs));
+            localStorage.setItem('mf_v20_reviews', JSON.stringify(state.reviews));
+            localStorage.setItem('mf_v20_weights', JSON.stringify(state.weights));
+            localStorage.setItem('mf_v20_bodyfats', JSON.stringify(state.bodyFats));
         }
 
         function generateFullHistory() {
@@ -477,44 +493,69 @@
             saveData();
         }
 
-        // === 统计逻辑 (包含今日数据) ===
+        // === 核心统计逻辑 (Current Year Only) ===
         function renderStats() {
             const container = document.getElementById('statsContent');
+            const currentYear = new Date().getFullYear().toString();
+            document.getElementById('statsYearDisplay').innerText = currentYear; // Set title
+
             const allDates = Object.keys(state.weights).sort();
-            const dates2026 = allDates.filter(d => d.startsWith('2026'));
+            const datesCurrentYear = allDates.filter(d => d.startsWith(currentYear));
             
-            // Today's Data
-            const todayStr = new Date().toISOString().split('T')[0];
+            // Today's Data (Real-time Today)
+            const todayStr = getTodayStr();
             const tW = state.weights[todayStr];
             const tBF = state.bodyFats[todayStr];
 
             // Annual Summary
             let chartHtml = '';
+            let wTrend = '-', bfTrend = '-';
             
-            if(dates2026.length > 1) {
-                const ws = dates2026.map(d => parseFloat(state.weights[d]));
-                const minW = Math.min(...ws);
-                const maxW = Math.max(...ws);
-                const rangeW = maxW - minW || 1;
-                const h = 80, w = 1000;
-                const points = dates2026.map((d, i) => {
-                    const val = parseFloat(state.weights[d]);
-                    const x = (i / (dates2026.length - 1)) * w;
-                    const y = h - ((val - minW) / rangeW) * h;
-                    return `${x},${y}`;
-                }).join(' ');
-                chartHtml = `<div class="chart-container"><svg class="chart-svg" viewBox="0 -10 1000 100" preserveAspectRatio="none"><polyline class="chart-line" points="${points}" /></svg></div>`;
+            if(datesCurrentYear.length > 0) {
+                const startW = parseFloat(state.weights[datesCurrentYear[0]]);
+                const startBF = state.bodyFats[datesCurrentYear[0]] ? parseFloat(state.bodyFats[datesCurrentYear[0]]) : 0;
+                
+                const currW = parseFloat(state.weights[datesCurrentYear[datesCurrentYear.length-1]]);
+                const currBF = state.bodyFats[datesCurrentYear[datesCurrentYear.length-1]] ? parseFloat(state.bodyFats[datesCurrentYear[datesCurrentYear.length-1]]) : 0;
+
+                const diffW = currW - startW;
+                const diffBF = startBF && currBF ? currBF - startBF : 0;
+                
+                wTrend = diffW > 0 ? `<span class="trend-up">↑${diffW.toFixed(1)}</span>` : `<span class="trend-down">↓${Math.abs(diffW).toFixed(1)}</span>`;
+                if(diffW === 0) wTrend = '-';
+                
+                let bfTrendVal = diffBF > 0 ? `<span class="trend-up">↑${diffBF.toFixed(1)}%</span>` : `<span class="trend-down">↓${Math.abs(diffBF).toFixed(1)}%</span>`;
+                if(diffBF === 0 || !startBF) bfTrendVal = '-';
+                bfTrend = bfTrendVal; // Assign
+
+                // Chart
+                if(datesCurrentYear.length > 1) {
+                    const ws = datesCurrentYear.map(d => parseFloat(state.weights[d]));
+                    const minW = Math.min(...ws);
+                    const maxW = Math.max(...ws);
+                    const rangeW = maxW - minW || 1;
+                    const h = 80, w = 1000;
+                    const points = datesCurrentYear.map((d, i) => {
+                        const val = parseFloat(state.weights[d]);
+                        const x = (i / (datesCurrentYear.length - 1)) * w;
+                        const y = h - ((val - minW) / rangeW) * h;
+                        return `${x},${y}`;
+                    }).join(' ');
+                    chartHtml = `<div class="chart-container"><svg class="chart-svg" viewBox="0 -10 1000 100" preserveAspectRatio="none"><polyline class="chart-line" points="${points}" /></svg></div>`;
+                }
             }
 
             container.innerHTML = `
             <div class="annual-summary">
                 <div class="as-item">
-                    <div class="as-label">今日体重</div>
-                    <div class="as-value">${tW ? tW + ' kg' : '--'}</div>
+                    <div class="as-label">今日体重 (kg)</div>
+                    <div class="as-value">${tW ? tW : '--'}</div>
+                    <div class="as-sub">${wTrend} (自年初)</div>
                 </div>
                 <div class="as-item">
-                    <div class="as-label">今日体脂</div>
-                    <div class="as-value">${tBF ? tBF + ' %' : '--'}</div>
+                    <div class="as-label">今日体脂 (%)</div>
+                    <div class="as-value">${tBF ? tBF : '--'}</div>
+                    <div class="as-sub">${bfTrend} (自年初)</div>
                 </div>
             </div>
             ${chartHtml}
@@ -522,7 +563,7 @@
 
             // Monthly breakdown
             const monthlyData = {};
-            dates2026.forEach(d => {
+            datesCurrentYear.forEach(d => {
                 const m = d.substring(0, 7);
                 monthlyData[m] = { w: state.weights[d], bf: state.bodyFats[d], date: d };
             });
@@ -544,7 +585,7 @@
         // === Actions ===
         function selectDate(dateStr) {
             state.selectedDate = dateStr;
-            const today = new Date().toISOString().split('T')[0];
+            const today = getTodayStr();
             const label = document.getElementById('statusLabel');
             if(dateStr === today) { label.innerText = "Current Cycle"; label.classList.remove('active-date'); }
             else { label.innerText = `补打卡: ${dateStr}`; label.classList.add('active-date'); }
@@ -589,7 +630,7 @@
             const first = new Date(m.getFullYear(), m.getMonth(), 1).getDay();
             const total = new Date(m.getFullYear(), m.getMonth()+1, 0).getDate();
             for(let i=0; i<first; i++) grid.innerHTML += `<div class="cal-day"></div>`;
-            const nowStr = new Date().toISOString().split('T')[0];
+            const nowStr = getTodayStr();
             for(let d=1; d<=total; d++) {
                 const dateStr = `${m.getFullYear()}-${String(m.getMonth()+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
                 const dayLogs = state.logs.filter(l => l.date === dateStr);
@@ -632,9 +673,25 @@
 
         function renderAll() { renderHeader(); renderCalendar(); renderCards(); renderReviewCard(); }
 
-        function editAction(type, pIdx, iIdx) { const n = prompt("名称:", state.plans[type].phases[pIdx].items[iIdx].name); if(n) { state.plans[type].phases[pIdx].items[iIdx].name = n; savePlans(); openDetail(type, false); } }
-        function deleteAction(type, pIdx, iIdx) { if(confirm("删除?")) { state.plans[type].phases[pIdx].items.splice(iIdx, 1); savePlans(); openDetail(type, false); } }
-        function addAction(type, pIdx) { const n = prompt("新增:"); if(n) { state.plans[type].phases[pIdx].items.push({name:n, sets:4, w:0, r:12, tip:"自定义"}); savePlans(); openDetail(type, false); } }
+        // Fixed Button Syntax for Edit/Delete
+        function editAction(type, pIdx, iIdx) { 
+            const item = state.plans[type].phases[pIdx].items[iIdx];
+            const n = prompt("名称:", item.name); 
+            if(n) { item.name = n; savePlans(); openDetail(type, false); } 
+        }
+        function deleteAction(type, pIdx, iIdx) { 
+            if(confirm("删除?")) { 
+                state.plans[type].phases[pIdx].items.splice(iIdx, 1); 
+                savePlans(); openDetail(type, false); 
+            } 
+        }
+        function addAction(type, pIdx) { 
+            const n = prompt("新增:"); 
+            if(n) { 
+                state.plans[type].phases[pIdx].items.push({name:n, sets:4, w:0, r:12, tip:"自定义"}); 
+                savePlans(); openDetail(type, false); 
+            } 
+        }
         
         let activeType = null;
         function openDetail(type, isDone) {
@@ -651,7 +708,7 @@
                 const group = document.createElement('div'); group.className = 'ex-group';
                 phase.items.forEach((item, iIdx) => {
                     const key = `${pIdx}-${iIdx}`;
-                    // FIXED: escaped single quotes properly
+                    // Important: Fixed quote escaping for buttons
                     const btns = `<div class="action-bar"><button class="action-btn" onclick="editAction('${type}',${pIdx},${iIdx}); event.stopPropagation()">✎</button><button class="action-btn del" onclick="deleteAction('${type}',${pIdx},${iIdx}); event.stopPropagation()">×</button></div>`;
                     
                     if(phase.type === 'complex') {
