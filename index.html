@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>MINIMAL FIT V24</title>
+    <title>MINIMAL FIT V28</title>
     <style>
         :root {
             --bg: #F5F5F7;
@@ -36,8 +36,14 @@
             padding: 20px 24px 10px; background: rgba(245, 245, 247, 0.95);
             position: sticky; top: 0; z-index: 50; backdrop-filter: blur(20px);
         }
-        .daily-quote-box { margin-bottom: 15px; text-align: center; }
-        .daily-quote { font-size: 14px; font-weight: 500; color: var(--text-main); font-style: italic; opacity: 0.9; }
+        .header-top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        
+        /* Settings Button */
+        .btn-settings {
+            background: none; border: none; font-size: 20px; color: var(--text-sub); cursor: pointer; padding: 4px;
+        }
+
+        .daily-quote { font-size: 13px; font-weight: 500; color: var(--text-main); font-style: italic; opacity: 0.8; text-align: center; width: 100%; margin: 0 10px; }
         
         .status-bar { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 10px; }
         .round-label { font-size: 13px; font-weight: 600; color: var(--text-sub); text-transform: uppercase; }
@@ -143,11 +149,9 @@
         }
         .card.done .card-icon:active { transform: scale(0.8); background: var(--danger); border-color: var(--danger); }
         .progress-line { height: 4px; width: 40px; background: #F2F2F7; margin-top: 24px; border-radius: 2px; }
-        
         .round-status-tag { 
             position:absolute; top: 12px; right: 12px; font-size: 10px; font-weight:700;
-            background: rgba(255,255,255,0.2); color: white; padding: 2px 6px; border-radius: 4px; 
-            display: none; 
+            background: rgba(255,255,255,0.2); color: white; padding: 2px 6px; border-radius: 4px; display: none; 
         }
         .card.done .round-status-tag { display: block; }
 
@@ -190,12 +194,16 @@
 
         .phase-title { font-size: 13px; font-weight: 700; color: var(--text-sub); text-transform: uppercase; letter-spacing: 1px; margin: 30px 0 10px 4px; }
         .ex-group { background: var(--surface); border-radius: 16px; padding: 0 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.02); margin-bottom: 12px; }
-        .action-bar { display: inline-flex; gap: 8px; margin-left: 8px; }
         
+        .action-bar { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; }
         .action-btn { 
-            border: none; background: transparent; color: var(--accent); 
-            font-size: 16px; cursor: pointer; padding: 4px; 
+            border: none; background: transparent; color: var(--text-sub); 
+            font-size: 14px; cursor: pointer; padding: 4px; border-radius: 4px;
+            display: flex; align-items: center; justify-content: center; width: 24px; height: 24px;
         }
+        .action-btn:active { background: #F2F2F7; }
+        .action-btn.move { color: var(--accent); font-weight: bold; font-size: 16px; }
+        .action-btn.edit { color: var(--text-main); }
         .action-btn.del { color: var(--danger); }
 
         .add-btn-wrapper { padding: 15px 0; text-align: center; border-top: 1px dashed #E5E5EA; margin-top: 10px; }
@@ -204,8 +212,8 @@
         .simple-row { padding: 16px 0; border-bottom: 1px solid #F5F5F7; display: flex; justify-content: space-between; align-items: flex-start; }
         .simple-row:last-child { border-bottom: none; }
         .simple-left { flex: 1; padding-right: 15px; }
-        .simple-name { font-size: 16px; font-weight: 500; display:flex; align-items:center; }
-        .simple-tip { font-size: 13px; color: #666; margin-top: 6px; line-height: 1.5; background: #F9FAFB; padding: 6px; border-radius: 6px;}
+        .simple-name { font-size: 16px; font-weight: 500; display:flex; align-items:center; flex-wrap: wrap; }
+        .simple-tip { font-size: 13px; color: #666; margin-top: 6px; line-height: 1.5; background: #F9FAFB; padding: 6px; border-radius: 6px; width: 100%; }
 
         .complex-row { padding: 20px 0; border-bottom: 1px solid #F5F5F7; }
         .complex-row:last-child { border-bottom: none; }
@@ -246,12 +254,36 @@
         .btn-save { background: var(--text-main); color: white; padding: 0 40px; }
         .review-sheet textarea { height: 300px; background: transparent; font-size: 16px; line-height: 1.6; }
 
+        /* === Settings Modal === */
+        .settings-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.4); z-index: 2000;
+            display: none; align-items: center; justify-content: center; backdrop-filter: blur(4px);
+        }
+        .settings-overlay.active { display: flex; }
+        .settings-modal {
+            background: white; width: 85%; max-width: 320px; border-radius: 20px; padding: 24px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.2); text-align: center;
+        }
+        .settings-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+        .settings-btn {
+            display: block; width: 100%; padding: 14px; margin-bottom: 10px; border: none; border-radius: 12px;
+            font-size: 15px; font-weight: 600; cursor: pointer; text-align: center;
+        }
+        .btn-export { background: #E5E5EA; color: var(--text-main); }
+        .btn-import { background: var(--accent); color: white; }
+        .btn-reset { background: #FFEEEE; color: var(--danger); margin-top: 20px; }
+        .btn-close-settings { margin-top: 10px; background: none; color: var(--text-sub); }
+        #fileInput { display: none; }
+
     </style>
 </head>
 <body>
 
     <header class="layout-center">
-        <div class="daily-quote-box"><div class="daily-quote" id="dailyQuote">...</div></div>
+        <div class="header-top-row">
+            <button class="btn-settings" onclick="openSettings()">⚙️</button>
+            <div class="daily-quote" id="dailyQuote">...</div>
+            <div style="width:24px"></div> </div>
         <div class="status-bar">
             <span class="round-label" id="statusLabel">Current Cycle</span>
             <div class="data-actions">
@@ -280,14 +312,12 @@
     </div>
 
     <div class="layout-center content-padding">
-        
         <div class="stats-card" onclick="this.classList.toggle('expanded')">
             <div class="stats-header">
                 <div class="stats-title"><span style="color:var(--accent)">📊</span> 年度总览 (<span id="statsYearDisplay"></span>)</div>
                 <div style="font-size:12px;color:var(--text-sub)">点击详情 ▼</div>
             </div>
-            <div class="stats-content" id="statsContent">
-                </div>
+            <div class="stats-content" id="statsContent"></div>
         </div>
 
         <div class="cards-grid" id="cardsContainer"></div>
@@ -346,7 +376,22 @@
         </div>
     </div>
 
+    <div class="settings-overlay" id="settingsModal" onclick="if(event.target===this)closeSettings()">
+        <div class="settings-modal">
+            <div class="settings-title">数据管理</div>
+            <button class="settings-btn btn-export" onclick="exportData()">📤 导出备份 (JSON)</button>
+            <button class="settings-btn btn-import" onclick="document.getElementById('fileInput').click()">📥 恢复数据</button>
+            <input type="file" id="fileInput" accept=".json" onchange="importData(this)">
+            <button class="settings-btn btn-reset" onclick="resetAllData()">⚠️ 重置所有数据</button>
+            <button class="settings-btn btn-close-settings" onclick="closeSettings()">取消</button>
+        </div>
+    </div>
+
     <script>
+        // === GLOBAL CONSTANTS ===
+        const DB_KEY = 'MINIMAL_FIT_GLOBAL_DB'; // The ONE key to rule them all
+        const PREV_KEYS = ['mf_v27_logs', 'mf_v24_logs', 'mf_v20_logs']; // Legacy keys to migrate from
+
         const quotes = ["动作的质量永远重于重量的数字。", "肌肉是在休息中生长的。", "专注当下的每一次收缩。", "控制动作，不要让惯性接管身体。", "简单的动作做到极致就是绝招。", "沉肩，挺胸，深呼吸。", "身体的变化是滞后的，但努力是实时的。", "每一次力竭，都是生长的开始。", "把意念集中在目标肌群上。", "坚持图景，感知肌肉，长期主义。"];
         
         const defaultPlans = {
@@ -437,64 +482,121 @@
             return `${year}-${month}-${day}`;
         }
 
-        // Change storage key to force refresh
-        const STORAGE_KEY_PREFIX = 'mf_v24';
-
         let state = { 
-            currentRound: 7, 
-            viewRound: 7, 
-            viewMonth: new Date(), 
+            currentRound: 7, viewRound: 7, viewMonth: new Date(), 
             selectedDate: getTodayStr(), 
             logs: [], reviews: {}, weights: {}, bodyFats: {}, plans: null 
         };
 
+        // === 1. Init & Migration Logic ===
         function init() {
-            const sp = localStorage.getItem(`${STORAGE_KEY_PREFIX}_plans`); 
-            if(sp) state.plans = JSON.parse(sp); else { state.plans = defaultPlans; savePlans(); }
-            
-            const l = localStorage.getItem(`${STORAGE_KEY_PREFIX}_logs`); 
-            if(l) state.logs = JSON.parse(l); else generateFullHistory(); // This triggers if no data found
-            
-            const r = localStorage.getItem(`${STORAGE_KEY_PREFIX}_reviews`); if(r) state.reviews = JSON.parse(r);
-            const w = localStorage.getItem(`${STORAGE_KEY_PREFIX}_weights`); if(w) state.weights = JSON.parse(w);
-            const bf = localStorage.getItem(`${STORAGE_KEY_PREFIX}_bodyfats`); if(bf) state.bodyFats = JSON.parse(bf);
+            // Check for Main DB
+            const db = localStorage.getItem(DB_KEY);
+            if (db) {
+                // Load existing data
+                const parsed = JSON.parse(db);
+                state.plans = parsed.plans || defaultPlans;
+                state.logs = parsed.logs || [];
+                state.reviews = parsed.reviews || {};
+                state.weights = parsed.weights || {};
+                state.bodyFats = parsed.bodyFats || {};
+                state.currentRound = parsed.currentRound || 7;
+                state.viewRound = state.currentRound;
+            } else {
+                // No main DB? Check for V27 data to migrate
+                const v27Plans = localStorage.getItem('mf_v27_plans');
+                const v27Logs = localStorage.getItem('mf_v27_logs');
+                if (v27Plans && v27Logs) {
+                    // Migrate from V27
+                    state.plans = JSON.parse(v27Plans);
+                    state.logs = JSON.parse(v27Logs);
+                    state.reviews = JSON.parse(localStorage.getItem('mf_v27_reviews') || '{}');
+                    state.weights = JSON.parse(localStorage.getItem('mf_v27_weights') || '{}');
+                    state.bodyFats = JSON.parse(localStorage.getItem('mf_v27_bodyfats') || '{}');
+                    state.currentRound = 7; 
+                    state.viewRound = 7;
+                    saveData(); // Save to new Global DB
+                    alert("数据已成功迁移至新版本！");
+                } else {
+                    // Fresh Start (with history generator)
+                    state.plans = defaultPlans;
+                    generateFullHistory(); 
+                }
+            }
 
             document.getElementById('dailyQuote').innerText = `"${quotes[new Date().getDate() % quotes.length]}"`;
-            
             selectDate(state.selectedDate);
             renderStats();
         }
 
-        function savePlans() { localStorage.setItem(`${STORAGE_KEY_PREFIX}_plans`, JSON.stringify(state.plans)); }
         function saveData() {
-            localStorage.setItem(`${STORAGE_KEY_PREFIX}_logs`, JSON.stringify(state.logs));
-            localStorage.setItem(`${STORAGE_KEY_PREFIX}_reviews`, JSON.stringify(state.reviews));
-            localStorage.setItem(`${STORAGE_KEY_PREFIX}_weights`, JSON.stringify(state.weights));
-            localStorage.setItem(`${STORAGE_KEY_PREFIX}_bodyfats`, JSON.stringify(state.bodyFats));
+            // Save everything into one object under one key
+            const data = {
+                plans: state.plans,
+                logs: state.logs,
+                reviews: state.reviews,
+                weights: state.weights,
+                bodyFats: state.bodyFats,
+                currentRound: state.currentRound
+            };
+            localStorage.setItem(DB_KEY, JSON.stringify(data));
         }
 
-        // === FORCED HISTORY GENERATION (2025-10-01 to 2026-01-01) ===
-        function generateFullHistory() {
-            // Weights Cleared (No generation code for weights here)
+        // === Data Management Features ===
+        function openSettings() { document.getElementById('settingsModal').classList.add('active'); }
+        function closeSettings() { document.getElementById('settingsModal').classList.remove('active'); }
 
-            // 2. Generate Workout History (R1-R6)
-            // Oct 1 2025 to Jan 1 2026 is approx 92 days.
-            // 6 Rounds * 4 Types = 24 Workouts.
-            // Let's schedule them consistently.
-            let startDate = new Date(2025, 9, 1); // Oct 1
+        function exportData() {
+            const dataStr = localStorage.getItem(DB_KEY);
+            const blob = new Blob([dataStr], {type: "application/json"});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `minimal_fit_backup_${getTodayStr()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        function importData(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const json = JSON.parse(e.target.result);
+                    // Simple validation
+                    if (!json.plans || !json.logs) throw new Error("无效的备份文件");
+                    
+                    localStorage.setItem(DB_KEY, JSON.stringify(json));
+                    alert("数据恢复成功！页面将刷新。");
+                    location.reload();
+                } catch (err) {
+                    alert("导入失败: " + err.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function resetAllData() {
+            if(confirm("警告：此操作将永久删除所有数据且无法恢复！\n确定要重置吗？")) {
+                localStorage.removeItem(DB_KEY);
+                location.reload();
+            }
+        }
+
+        function generateFullHistory() {
+            // Weights Cleared (Clean Start)
+            // Generate Workout History (R1-R6)
+            let startDate = new Date(2025, 9, 1); 
             const types = ['back','legs','shoulder','glute'];
-            
             let round = 1;
             let typeIdx = 0;
             let currentDate = new Date(startDate);
-            const stopDate = new Date(2026, 0, 1); // Jan 1
 
-            // We need to fill R1-R6.
             while(round <= 6) {
                 const type = types[typeIdx];
                 const dateStr = currentDate.toISOString().split('T')[0];
-                
-                // Create Perfect Data for this workout
                 const plan = defaultPlans[type];
                 const perfectData = {};
                 plan.phases.forEach(p => p.items.forEach(i => {
@@ -503,28 +605,21 @@
                         perfectData[i.name] = {sets:sets, note:"感觉良好，控制到位。"};
                     } else perfectData[i.name] = {done:true};
                 }));
-
                 state.logs.push({date: dateStr, round: round, type: type, data: perfectData});
-
-                // Advance Logic
                 typeIdx++;
                 if(typeIdx >= 4) {
                     typeIdx = 0;
                     state.reviews[round] = "本轮训练状态极佳，重量控制稳定，泵感强烈。";
                     round++;
                 }
-                
-                // Advance 2 or 3 days (Rest days)
                 currentDate.setDate(currentDate.getDate() + (Math.random() > 0.5 ? 2 : 3));
             }
-            
-            // Set current state
             state.currentRound = 7; 
             state.viewRound = 7;
             saveData();
         }
 
-        // ... [Stats, Actions, Calendar, etc. remain the same] ...
+        // ... [Stats, Actions, Calendar, etc. unchanged from V27] ...
         
         function renderStats() {
             const container = document.getElementById('statsContent');
@@ -690,9 +785,6 @@
                 let tagHtml = '';
                 const todayStr = getTodayStr();
                 
-                // Logic: 
-                // If Today: Show Accumulative (Is this task done in this Round?)
-                // If History: Show Daily Record (Did I do it that day?)
                 if (state.selectedDate === todayStr) {
                     isDone = state.logs.some(l => l.round === state.viewRound && l.type === k);
                     if(isDone) tagHtml = `<div class="round-status-tag">R${state.viewRound} Done</div>`;
@@ -731,6 +823,16 @@
         function deleteAction(type, pIdx, iIdx) { if(confirm("删除?")) { state.plans[type].phases[pIdx].items.splice(iIdx, 1); savePlans(); openDetail(type, false); } }
         function addAction(type, pIdx) { const n = prompt("新增:"); if(n) { state.plans[type].phases[pIdx].items.push({name:n, sets:4, w:0, r:12, tip:"自定义"}); savePlans(); openDetail(type, false); } }
         
+        function moveItem(type, pIdx, iIdx, direction) {
+            const items = state.plans[type].phases[pIdx].items;
+            const targetIdx = iIdx + direction;
+            if (targetIdx >= 0 && targetIdx < items.length) {
+                [items[iIdx], items[targetIdx]] = [items[targetIdx], items[iIdx]];
+                savePlans();
+                openDetail(type, false);
+            }
+        }
+
         let activeType = null;
         function openDetail(type, isDone) {
             activeType = type;
@@ -739,7 +841,6 @@
             const todayStr = getTodayStr();
             
             if(isDone) {
-                // Fetch correct data based on view mode (Today/Accumulative OR History/Single)
                 let entry;
                 if (state.selectedDate === todayStr) {
                     entry = state.logs.find(l => l.round === state.viewRound && l.type === type);
@@ -755,7 +856,20 @@
                 const group = document.createElement('div'); group.className = 'ex-group';
                 phase.items.forEach((item, iIdx) => {
                     const key = `${pIdx}-${iIdx}`;
-                    const btns = `<div class="action-bar"><button class="action-btn" onclick="editAction('${type}',${pIdx},${iIdx}); event.stopPropagation()">✎</button><button class="action-btn del" onclick="deleteAction('${type}',${pIdx},${iIdx}); event.stopPropagation()">×</button></div>`;
+                    
+                    const isFirst = (iIdx === 0);
+                    const isLast = (iIdx === phase.items.length - 1);
+                    const upStyle = isFirst ? 'visibility:hidden' : '';
+                    const downStyle = isLast ? 'visibility:hidden' : '';
+
+                    const btns = `
+                    <div class="action-bar">
+                        <button class="action-btn move" style="${upStyle}" onclick="moveItem('${type}',${pIdx},${iIdx}, -1); event.stopPropagation()">↑</button>
+                        <button class="action-btn move" style="${downStyle}" onclick="moveItem('${type}',${pIdx},${iIdx}, 1); event.stopPropagation()">↓</button>
+                        <button class="action-btn edit" onclick="editAction('${type}',${pIdx},${iIdx}); event.stopPropagation()">✎</button>
+                        <button class="action-btn del" onclick="deleteAction('${type}',${pIdx},${iIdx}); event.stopPropagation()">×</button>
+                    </div>`;
+                    
                     if(phase.type === 'complex') {
                         let setRows = '';
                         for(let s=1; s<=item.sets; s++) {
@@ -795,8 +909,6 @@
                 });
             });
 
-            // If saving for Today, we should remove any previous log for this ROUND & TYPE to avoid duplicates
-            // If saving for History, remove for that DATE & TYPE
             const todayStr = getTodayStr();
             if (state.selectedDate === todayStr) {
                 state.logs = state.logs.filter(l => !(l.round === state.viewRound && l.type === activeType));
